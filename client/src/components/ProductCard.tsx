@@ -40,7 +40,7 @@ export default function ProductCard({ product }: ProductCardProps) {
     addItem({
       productId: product.id,
       quantity: 1,
-      price: product.price,
+      price: product.salePrice && product.salePrice < product.price ? product.salePrice : product.price,
       name: product.name,
       imageUrl,
       woodType: product.woodType,
@@ -92,6 +92,15 @@ export default function ProductCard({ product }: ProductCardProps) {
             </div>
           )}
 
+          {/* Sale badge */}
+          {product.salePrice && product.salePrice < product.price && (
+            <div className="absolute top-3 right-3 mt-8">
+              <span className="px-2 py-0.5 rounded text-[10px] font-bold tracking-widest uppercase bg-red-600 text-white shadow-sm" style={{ fontFamily: "Inter, sans-serif" }}>
+                Sale
+              </span>
+            </div>
+          )}
+
           {/* Status overlay for sold out */}
           {product.status === "SOLD_OUT" && (
             <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
@@ -119,9 +128,20 @@ export default function ProductCard({ product }: ProductCardProps) {
 
           <div className="flex items-center justify-between mt-3">
             <div>
-              <span className="text-lg font-semibold text-[#3E2723]" style={{ fontFamily: "Inter, sans-serif" }}>
-                {formatPrice(product.price)}
-              </span>
+              {product.salePrice && product.salePrice < product.price ? (
+                <div className="flex flex-col items-start leading-tight">
+                  <del className="text-xs text-[#8D6E63]" style={{ fontFamily: "Inter, sans-serif" }}>
+                    {formatPrice(product.price)}
+                  </del>
+                  <span className="text-lg font-semibold text-[#C9A227]" style={{ fontFamily: "Inter, sans-serif" }}>
+                    {formatPrice(product.salePrice)}
+                  </span>
+                </div>
+              ) : (
+                <span className="text-lg font-semibold text-[#3E2723]" style={{ fontFamily: "Inter, sans-serif" }}>
+                  {formatPrice(product.price)}
+                </span>
+              )}
               {product.status === "MADE_TO_ORDER" && product.leadTimeDays && (
                 <div className="flex items-center gap-1 mt-0.5">
                   <Clock className="w-3 h-3 text-[#8D6E63]" />

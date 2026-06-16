@@ -33,6 +33,7 @@ export const products = mysqlTable("products", {
   slug: varchar("slug", { length: 255 }).notNull().unique(),
   description: text("description"),
   price: int("price").notNull(), // in cents
+  salePrice: int("salePrice"), // in cents, nullable
   woodType: mysqlEnum("woodType", ["CHERRY", "WALNUT", "MAPLE", "APRICOT", "MIXED", "OTHER"]).notNull().default("MIXED"),
   category: mysqlEnum("category", ["SPOON", "KNIFE", "SCOOP", "SERVING", "CUSTOM"]).notNull().default("SPOON"),
   status: mysqlEnum("status", ["IN_STOCK", "MADE_TO_ORDER", "SOLD_OUT", "RETIRED"]).notNull().default("IN_STOCK"),

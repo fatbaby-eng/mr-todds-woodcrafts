@@ -23,7 +23,7 @@ type VolumeDiscount = {
 };
 
 type ProductForm = {
-  name: string; slug: string; description: string; price: string;
+  name: string; slug: string; description: string; price: string; salePrice: string;
   woodType: typeof WOOD_TYPES[number]; category: typeof CATEGORIES[number];
   status: typeof STATUSES[number]; quantity: string; leadTimeDays: string;
   featured: boolean; allowsCustomWood: boolean; images: string; dimensions: string; careInstructions: string;
@@ -31,7 +31,7 @@ type ProductForm = {
 };
 
 const defaultForm: ProductForm = {
-  name: "", slug: "", description: "", price: "", woodType: "CHERRY",
+  name: "", slug: "", description: "", price: "", salePrice: "", woodType: "CHERRY",
   category: "SPOON", status: "IN_STOCK", quantity: "1", leadTimeDays: "",
   featured: false, allowsCustomWood: false, images: "", dimensions: "", careInstructions: "",
   customOptions: [], volumeDiscounts: [],
@@ -105,7 +105,7 @@ export default function AdminProducts() {
     const imgs = Array.isArray(p.images) ? p.images : [];
     setForm({
       name: p.name, slug: p.slug, description: p.description ?? "",
-      price: (p.price / 100).toFixed(2), woodType: p.woodType, category: p.category,
+      price: (p.price / 100).toFixed(2), salePrice: p.salePrice ? (p.salePrice / 100).toFixed(2) : "", woodType: p.woodType, category: p.category,
       status: p.status, quantity: String(p.quantity), leadTimeDays: p.leadTimeDays ? String(p.leadTimeDays) : "",
       featured: p.featured, allowsCustomWood: p.allowsCustomWood ?? false, images: imgs.join("\n"), dimensions: p.dimensions ?? "",
       careInstructions: p.careInstructions ?? "",
@@ -142,6 +142,7 @@ export default function AdminProducts() {
       name: form.name, slug: form.slug || slugify(form.name),
       description: form.description || undefined,
       price: Math.round(parseFloat(form.price) * 100),
+      salePrice: form.salePrice ? Math.round(parseFloat(form.salePrice) * 100) : null,
       woodType: form.woodType, category: form.category, status: form.status,
       quantity: parseInt(form.quantity) || 0,
       leadTimeDays: form.leadTimeDays ? parseInt(form.leadTimeDays) : undefined,
@@ -173,9 +174,9 @@ export default function AdminProducts() {
             <button
               onClick={() => {
                 if (!products) return;
-                const headers = ["ID", "Name", "Slug", "Price (cents)", "Quantity", "Wood Type", "Category", "Status", "Featured", "Dimensions"];
+                const headers = ["ID", "Name", "Slug", "Price (cents)", "Sale Price (cents)", "Quantity", "Wood Type", "Category", "Status", "Featured", "Dimensions"];
                 const rows = products.map(p => [
-                  p.id, `"${p.name}"`, p.slug, p.price, p.quantity, p.woodType, p.category, p.status, p.featured, `"${p.dimensions ?? ""}"`
+                  p.id, `"${p.name}"`, p.slug, p.price, p.salePrice || "", p.quantity, p.woodType, p.category, p.status, p.featured, `"${p.dimensions ?? ""}"`
                 ]);
                 const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
                 const blob = new Blob([csv], { type: "text/csv" });
@@ -245,7 +246,16 @@ export default function AdminProducts() {
                         </td>
                         <td className="px-4 py-3 text-[#8D6E63]">{p.category}</td>
                         <td className="px-4 py-3 text-[#8D6E63]">{p.woodType}</td>
-                        <td className="px-4 py-3 text-[#F5F0EB] font-semibold">{formatPrice(p.price)}</td>
+                        <td className="px-4 py-3 text-[#F5F0EB] font-semibold">
+                          {p.salePrice ? (
+                            <div className="flex flex-col">
+                              <del className="text-xs text-[#8D6E63]">{formatPrice(p.price)}</del>
+                              <span className="text-[#C9A227]">{formatPrice(p.salePrice)}</span>
+                            </div>
+                          ) : (
+                            formatPrice(p.price)
+                          )}
+                        </td>
                         <td className={`px-4 py-3 font-semibold ${p.quantity <= 2 ? "text-red-400" : "text-emerald-400"}`}>
                           {p.quantity}
                         </td>
@@ -368,11 +378,19 @@ export default function AdminProducts() {
                   className={`${inputCls} resize-none font-mono`} style={{ fontFamily: "Inter, sans-serif" }}
                 />
               </Field>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <Field label="Price (USD) *">
                   <input
                     required type="number" step="0.01" min="0" value={form.price}
                     onChange={(e) => setForm({ ...form, price: e.target.value })}
+                    className={inputCls} style={{ fontFamily: "Inter, sans-serif" }}
+                  />
+                </Field>
+                <Field label="Sale Price (USD)">
+                  <input
+                    type="number" step="0.01" min="0" value={form.salePrice}
+                    onChange={(e) => setForm({ ...form, salePrice: e.target.value })}
+                    placeholder="Optional"
                     className={inputCls} style={{ fontFamily: "Inter, sans-serif" }}
                   />
                 </Field>

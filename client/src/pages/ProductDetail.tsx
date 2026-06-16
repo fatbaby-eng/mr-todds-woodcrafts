@@ -47,7 +47,7 @@ export default function ProductDetail() {
 
   const handleAddToCart = () => {
     if (!product) return;
-    let itemPrice = product.price;
+    let itemPrice = (product.salePrice && product.salePrice < product.price) ? product.salePrice : product.price;
     if (product.volumeDiscounts && Array.isArray(product.volumeDiscounts)) {
       const applicableDiscount = [...product.volumeDiscounts]
         .sort((a, b) => b.quantity - a.quantity)
@@ -206,26 +206,54 @@ export default function ProductDetail() {
 
               {/* Price */}
               <div className="flex items-baseline gap-3 mb-6">
-                <span className="text-3xl font-semibold text-[#3E2723]" style={{ fontFamily: "Inter, sans-serif" }}>
-                  {(() => {
-                    let currentPrice = product.price;
-                    if (product.volumeDiscounts && Array.isArray(product.volumeDiscounts)) {
-                      const applicableDiscount = [...product.volumeDiscounts]
-                        .sort((a, b) => b.quantity - a.quantity)
-                        .find(d => quantity >= d.quantity);
-                      if (applicableDiscount) currentPrice = applicableDiscount.pricePerUnit;
-                    }
-                    if (normalizedCustomOptions.length > 0) {
-                      for (const opt of normalizedCustomOptions) {
-                        if (opt.type === "select" && Array.isArray(opt.choices)) {
-                          const choice = opt.choices.find((c: any) => c.label === customSelections[opt.name]);
-                          if (choice && choice.priceOverride) currentPrice += choice.priceOverride;
+                {product.salePrice && product.salePrice < product.price ? (
+                  <div className="flex flex-col">
+                    <del className="text-sm text-[#8D6E63] font-medium" style={{ fontFamily: "Inter, sans-serif" }}>
+                      {formatPrice(product.price)}
+                    </del>
+                    <span className="text-3xl font-semibold text-[#C9A227]" style={{ fontFamily: "Inter, sans-serif" }}>
+                      {(() => {
+                        let currentPrice = product.salePrice;
+                        if (product.volumeDiscounts && Array.isArray(product.volumeDiscounts)) {
+                          const applicableDiscount = [...product.volumeDiscounts]
+                            .sort((a, b) => b.quantity - a.quantity)
+                            .find(d => quantity >= d.quantity);
+                          if (applicableDiscount) currentPrice = applicableDiscount.pricePerUnit;
+                        }
+                        if (normalizedCustomOptions.length > 0) {
+                          for (const opt of normalizedCustomOptions) {
+                            if (opt.type === "select" && Array.isArray(opt.choices)) {
+                              const choice = opt.choices.find((c: any) => c.label === customSelections[opt.name]);
+                              if (choice && choice.priceOverride) currentPrice += choice.priceOverride;
+                            }
+                          }
+                        }
+                        return formatPrice(currentPrice!);
+                      })()}
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-3xl font-semibold text-[#3E2723]" style={{ fontFamily: "Inter, sans-serif" }}>
+                    {(() => {
+                      let currentPrice = product.price;
+                      if (product.volumeDiscounts && Array.isArray(product.volumeDiscounts)) {
+                        const applicableDiscount = [...product.volumeDiscounts]
+                          .sort((a, b) => b.quantity - a.quantity)
+                          .find(d => quantity >= d.quantity);
+                        if (applicableDiscount) currentPrice = applicableDiscount.pricePerUnit;
+                      }
+                      if (normalizedCustomOptions.length > 0) {
+                        for (const opt of normalizedCustomOptions) {
+                          if (opt.type === "select" && Array.isArray(opt.choices)) {
+                            const choice = opt.choices.find((c: any) => c.label === customSelections[opt.name]);
+                            if (choice && choice.priceOverride) currentPrice += choice.priceOverride;
+                          }
                         }
                       }
-                    }
-                    return formatPrice(currentPrice);
-                  })()}
-                </span>
+                      return formatPrice(currentPrice);
+                    })()}
+                  </span>
+                )}
                 {product.volumeDiscounts && Array.isArray(product.volumeDiscounts) && product.volumeDiscounts.length > 0 && (
                   <div className="flex flex-wrap gap-2 text-xs text-[#8D6E63] border-l border-[#D7CCC8] pl-3" style={{ fontFamily: "Inter, sans-serif" }}>
                     Volume pricing available
