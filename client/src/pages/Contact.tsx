@@ -7,15 +7,25 @@ import { useSiteContent } from "@/hooks/useSiteContent";
 
 export default function Contact() {
   const { content } = useSiteContent();
-  const [piece, setPiece] = useState("");
+  const [draft] = useState(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get("draft") === "1") {
+        const data = JSON.parse(sessionStorage.getItem("workshopDraft") || "null");
+        if (typeof data?.piece === "string" && typeof data.message === "string") return data;
+      }
+    } catch {}
+    return { piece: "", message: "" };
+  });
+  const [piece, setPiece] = useState<string>(draft.piece);
   const [form, setForm] = useState({
-    name: "", email: "", subject: new URLSearchParams(window.location.search).get("subject") === "custom" ? "custom" : "general", message: "",
+    name: "", email: "", subject: new URLSearchParams(window.location.search).get("subject") === "custom" ? "custom" : "general", message: draft.message as string,
   });
   const [submitted, setSubmitted] = useState(false);
 
   const sendMessage = trpc.contactMessages.submit.useMutation({
     onSuccess: () => {
       setSubmitted(true);
+      sessionStorage.removeItem("workshopDraft");
       toast.success("Message sent! Todd will reply within 1-2 business days.");
     },
     onError: (_err: unknown) => {
@@ -108,7 +118,7 @@ export default function Contact() {
                   Custom Orders
                 </h3>
                 <p className="text-xs text-[#D7CCC8] leading-relaxed" style={{ fontFamily: "Lora, serif" }}>
-                  Todd accepts a limited number of custom commissions each month. Custom pieces typically take 2–4 weeks and start at $75. Describe what you have in mind and he'll get back to you with a quote.
+                  Todd accepts a limited number of custom commissions each month. Todd will confirm timing and pricing before work begins. Describe what you have in mind and he'll get back to you with a quote.
                 </p>
               </div>
 
