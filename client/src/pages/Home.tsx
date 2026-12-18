@@ -1,3 +1,4 @@
+import { collectionFor } from "../../../shared/workshop";
 import { trpc } from "@/lib/trpc";
 import { Link } from "wouter";
 import { ArrowRight, ChevronDown, Truck, MapPin, Calendar } from "lucide-react";
@@ -10,7 +11,8 @@ const ABOUT_IMAGE = "https://d2xsxph8kpxj0f.cloudfront.net/310519663636425749/Nn
 
 export default function Home() {
   const { content } = useSiteContent();
-  const { data: featuredProducts, isLoading } = trpc.products.list.useQuery({ featured: true, limit: 6 });
+  const { data: featured, isLoading } = trpc.products.list.useQuery({ featured: true });
+  const featuredProducts = featured?.filter(p => collectionFor(p)).slice(0, 6);
   const { data: upcomingShows, isLoading: isLoadingShows } = trpc.tradeShows.list.useQuery({ activeOnly: true });
 
   return (
@@ -72,6 +74,19 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="bg-[#F5F0EB] py-16 px-6">
+        <div className="mx-auto max-w-5xl grid md:grid-cols-2 gap-12">
+          <div><h2 className="font-serif text-3xl">For the kitchen</h2>
+            <p className="my-4">Spatulas, spreaders, salt pigs and cutting boards. I work with apricot, cherry and a little walnut.</p>
+            <Link className="underline" href="/shop">Browse available pieces</Link></div>
+          <div><h2 className="font-serif text-3xl">A piece of your own</h2>
+            <p className="my-4">Share a memory, a name or a shape. I’ll interpret it as a sculpture, keepsake box, sign or plaque. No cabinetry, exact copies or builds to specified dimensions.</p>
+            <p className="mb-4">After we agree on a quote, half is due to begin and half before pickup or shipping.</p>
+            <Link className="underline" href="/contact?subject=custom">Start a commission</Link>
+          </div>
+          <a className="md:col-span-2 underline" href="https://toddboswell.com/shop/#shelf">How a slab of spruce became a shelf for Flatwater Collective ↗</a>
+        </div>
+      </section>
       {/* ─── Featured Products ────────────────────────────────────────────── */}
       <section className="py-20 bg-[#F5F0EB]">
         <div className="container">
@@ -204,11 +219,11 @@ export default function Home() {
                 className="text-[var(--theme-text,#F5F0EB)] text-3xl md:text-4xl font-cinzel mb-6 leading-tight"
                 style={{ fontFamily: "Cinzel, serif" }}
               >
-                {content.home_about_title || "Generations of Craft"}
+                Designer by trade, carver by accident.
               </h2>
               <div className="space-y-4 text-[var(--theme-text,#D7CCC8)] opacity-90 whitespace-pre-wrap" style={{ fontFamily: "Lora, serif" }}>
                 <p className="leading-relaxed">
-                  {content.home_about_text || "Every spoon, knife, and board is carved with precision and care, honoring the natural beauty of the wood."}
+                  My mother-in-law planted two cherry trees and two apricot trees in Omaha. When the trees came down, I couldn’t bring myself to turn them into firewood. I made her a cane. Then I made a baby toy.
                 </p>
               </div>
               <Link
@@ -232,10 +247,10 @@ export default function Home() {
             className="text-[#3E2723] text-2xl md:text-3xl font-cinzel mb-4"
             style={{ fontFamily: "Cinzel, serif" }}
           >
-            {content.home_cta_title || "Free Shipping on Orders Over $75"}
+            Omaha pickup or paid shipping
           </h2>
           <p className="text-[#5D4037] mb-8 max-w-md mx-auto" style={{ fontFamily: "Lora, serif" }}>
-            {content.home_cta_text || "Every order ships carefully packaged from Omaha, Nebraska. Made-to-order pieces ship within 2 weeks."}
+            Pick up by arrangement in Omaha or have your piece shipped. Shipping is added at checkout.
           </p>
           <Link
             href="/shop"
