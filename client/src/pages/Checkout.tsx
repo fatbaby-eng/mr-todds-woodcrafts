@@ -63,7 +63,16 @@ export default function Checkout() {
     },
   });
 
+  const sandbox = trpc.orders.sandboxEnabled.useQuery();
+  const testCheckout = trpc.orders.sandboxCheckout.useMutation({
+    onSuccess: data => window.location.assign(data.url),
+    onError: () => toast.error("Test checkout unavailable. Use standard prices without upgrades or discounts."),
+  });
   const handlePlaceOrder = () => {
+    if (sandbox.data) {
+      testCheckout.mutate({pickup, items: items.map(i => ({id: i.productId!, quantity:i.quantity, expected:i.price}))});
+      return;
+    }
     setFinalTotal(total);
     placeOrder.mutate({
       customerEmail: customer.email,
@@ -412,7 +421,8 @@ export default function Checkout() {
                     Note on Payment
                   </p>
                   <p>
-                    We process payments manually via Venmo. After clicking "Place Order," your order will be saved, and you will be provided a direct link to pay.
+                    {sandbox.data ? "Stripe test only. Use test data. No order will be placed or shipped." : "After placing your order, follow the Venmo link to pay."}
+                    {new URLSearchParams(window.location.search).get("sandbox") === "returned" && " Back from test checkout. Your cart is unchanged."}
                   </p>
                 </div>
 
@@ -424,11 +434,11 @@ export default function Checkout() {
                     }
                     handlePlaceOrder();
                   }}
-                  disabled={placeOrder.isPending}
+                  disabled={sandbox.data === undefined || testCheckout.isPending || placeOrder.isPending}
                   className="mt-6 w-full py-3.5 bg-[#3E2723] text-[#D7CCC8] font-semibold text-sm tracking-widest uppercase rounded hover:bg-[#5D4037] transition-colors disabled:opacity-60"
                   style={{ fontFamily: "Inter, sans-serif" }}
                 >
-                  {placeOrder.isPending ? "Placing Order..." : "Place Order"}
+                  {sandbox.data ? "Open Stripe test checkout" : placeOrder.isPending ? "Placing Order..." : "Place Order"}
                 </button>
               </div>
             )}
