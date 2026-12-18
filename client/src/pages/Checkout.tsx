@@ -1,3 +1,4 @@
+import { shippingCents } from "../../../shared/workshop";
 import { useCart } from "@/contexts/CartContext";
 import { trpc } from "@/lib/trpc";
 import { useState } from "react";
@@ -47,7 +48,8 @@ export default function Checkout() {
   const formatPrice = (cents: number) =>
     new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
 
-  const shippingCost = subtotal >= 7500 ? 0 : 895; // free over $75
+  const [pickup, setPickup] = useState(false);
+  const shippingCost = pickup ? 0 : shippingCents;
   const total = subtotal + shippingCost;
 
   const placeOrder = trpc.orders.create.useMutation({
@@ -67,6 +69,7 @@ export default function Checkout() {
       customerEmail: customer.email,
       customerName: `${customer.firstName} ${customer.lastName}`,
       customerPhone: customer.phone || undefined,
+      pickup,
       shippingAddress: {
         line1: shipping.address1,
         line2: shipping.address2 || undefined,
@@ -159,7 +162,7 @@ export default function Checkout() {
               A confirmation email will be sent to <strong>{customer.email}</strong>.
             </p>
             <p className="text-sm text-[#8D6E63] mt-2" style={{ fontFamily: "Inter, sans-serif" }}>
-              Estimated shipping: 3–7 business days (made-to-order pieces: 2–4 weeks).
+              {pickup ? "We’ll arrange your Omaha pickup by email." : "We’ll confirm shipping timing by email."}
             </p>
           </div>
           
@@ -309,8 +312,15 @@ export default function Checkout() {
                   className="font-cinzel text-[#3E2723] text-xl mb-6"
                   style={{ fontFamily: "Cinzel, serif" }}
                 >
-                  Shipping Address
+                  Delivery
                 </h2>
+                <label className="block mb-5">Delivery method
+                  <select className="block border p-3 w-full" value={pickup ? "pickup" : "ship"} onChange={e => setPickup(e.target.value === "pickup")}>
+                    <option value="ship">Ship for {formatPrice(shippingCents)}</option>
+                    <option value="pickup">Pick up in Omaha by arrangement</option>
+                  </select>
+                </label>
+                {!pickup && (
                 <div className="space-y-4">
                   <div>
                     <label className="block text-xs font-semibold tracking-widest uppercase text-[#8D6E63] mb-1.5" style={{ fontFamily: "Inter, sans-serif" }}>
@@ -396,8 +406,7 @@ export default function Checkout() {
                       </select>
                     </div>
                   </div>
-                </div>
-
+                </div>)}
                 <div className="mt-6 p-4 bg-[#F5F0EB] rounded border border-[#D7CCC8] text-sm text-[#5D4037]" style={{ fontFamily: "Lora, serif" }}>
                   <p className="font-semibold text-[#3E2723] mb-1" style={{ fontFamily: "Cinzel, serif" }}>
                     Note on Payment
@@ -409,7 +418,7 @@ export default function Checkout() {
 
                 <button
                   onClick={() => {
-                    if (!shipping.address1 || !shipping.city || !shipping.zip) {
+                    if (!pickup && (!shipping.address1 || !shipping.city || !shipping.zip)) {
                       toast.error("Please fill in all required shipping fields.");
                       return;
                     }
@@ -471,14 +480,10 @@ export default function Checkout() {
                   <span>{formatPrice(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-sm text-[#5D4037]" style={{ fontFamily: "Inter, sans-serif" }}>
-                  <span>Shipping</span>
-                  <span>{shippingCost === 0 ? "Free" : formatPrice(shippingCost)}</span>
+                  <span>{pickup ? "Omaha pickup" : "Shipping"}</span>
+                  <span>{formatPrice(shippingCost)}</span>
                 </div>
-                {shippingCost === 0 && (
-                  <p className="text-xs text-emerald-600 flex items-center gap-1" style={{ fontFamily: "Inter, sans-serif" }}>
-                    <Check className="w-3 h-3" /> Free shipping applied
-                  </p>
-                )}
+                
                 <div className="flex justify-between font-semibold text-[#3E2723] pt-2 border-t border-[#D7CCC8]" style={{ fontFamily: "Inter, sans-serif" }}>
                   <span>Total</span>
                   <span>{formatPrice(total)}</span>
