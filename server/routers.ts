@@ -1,3 +1,4 @@
+import { collectionFor, shippingCents } from "../shared/workshop";
 import { TRPCError } from "@trpc/server";
 import { notifyOwner } from "./_core/notification";
 import { z } from "zod";
@@ -263,13 +264,23 @@ export const appRouter = router({
           imageUrl: z.string().optional(),
           customSelections: z.record(z.string(), z.string()).optional(),
         })),
-        shippingCost: z.number().int().default(0),
+        pickup: z.boolean().default(false),
+        shippingCost: z.number().int().optional(),
         taxAmount: z.number().int().default(0),
         notes: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
+        if (!input.items.length) throw new TRPCError({ code: "BAD_REQUEST" });
+        for (const item of input.items) {
+          const product = item.productId && await getProductById(item.productId);
+          if (!product || !collectionFor(product) || !["IN_STOCK", "MADE_TO_ORDER"].includes(product.status)) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Please request a commission for this piece." });
+          }
+        }
+        const delivery = input.pickup ? 0 : shippingCents;
+        if (input.pickup) input.shippingAddress = { line1: "Local pickup", city: "Omaha", state: "NE", zip: "", country: "US" };
         const subtotal = input.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-        const totalAmount = subtotal + input.shippingCost + input.taxAmount;
+        const totalAmount = subtotal + delivery + input.taxAmount;
         const orderNumber = `MTW-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`;
 
         await createOrder({
@@ -280,7 +291,7 @@ export const appRouter = router({
           shippingAddress: input.shippingAddress,
           paymentMethod: input.paymentMethod,
           totalAmount,
-          shippingCost: input.shippingCost,
+          shippingCost: delivery,
           taxAmount: input.taxAmount,
           notes: input.notes,
           status: "PENDING",
