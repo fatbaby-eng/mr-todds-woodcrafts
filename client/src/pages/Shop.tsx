@@ -1,11 +1,12 @@
+import { collectionFor, collections } from "../../../shared/workshop";
 import { trpc } from "@/lib/trpc";
 import { useState, useMemo } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import PublicLayout from "@/components/PublicLayout";
 
-const CATEGORIES = ["All", "SPOON", "KNIFE", "SCOOP", "SERVING", "CUSTOM"];
-const WOOD_TYPES = ["All", "CHERRY", "WALNUT", "MAPLE", "MIXED", "OTHER"];
+const CATEGORIES = ["All", ...collections];
+const WOOD_TYPES = ["All", "CHERRY", "WALNUT"];
 const STATUSES = ["All", "IN_STOCK", "MADE_TO_ORDER"];
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -28,7 +29,6 @@ export default function Shop() {
   const [showFilters, setShowFilters] = useState(false);
 
   const { data: products, isLoading } = trpc.products.list.useQuery({
-    category: category !== "All" ? category : undefined,
     woodType: woodType !== "All" ? woodType : undefined,
     status: status !== "All" ? status : undefined,
     search: search.length > 1 ? search : undefined,
@@ -36,12 +36,12 @@ export default function Shop() {
 
   const sortedProducts = useMemo(() => {
     if (!products) return [];
-    const arr = [...products];
+    const arr = products.filter(p => collectionFor(p) && (category === "All" || collectionFor(p) === category));
     if (sortBy === "price-asc") arr.sort((a, b) => a.price - b.price);
     else if (sortBy === "price-desc") arr.sort((a, b) => b.price - a.price);
     else arr.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     return arr;
-  }, [products, sortBy]);
+  }, [products, sortBy, category]);
 
   const activeFilters = [
     category !== "All" && { key: "category", label: CATEGORY_LABELS[category] ?? category },
