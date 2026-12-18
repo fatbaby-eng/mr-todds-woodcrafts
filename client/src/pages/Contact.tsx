@@ -7,14 +7,25 @@ import { useSiteContent } from "@/hooks/useSiteContent";
 
 export default function Contact() {
   const { content } = useSiteContent();
+  const [draft] = useState(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get("draft") === "1") {
+        const data = JSON.parse(sessionStorage.getItem("workshopDraft") || "null");
+        if (typeof data?.piece === "string" && typeof data.message === "string") return data;
+      }
+    } catch {}
+    return { piece: "", message: "" };
+  });
+  const [piece, setPiece] = useState<string>(draft.piece);
   const [form, setForm] = useState({
-    name: "", email: "", subject: "general", message: "",
+    name: "", email: "", subject: new URLSearchParams(window.location.search).get("subject") === "custom" ? "custom" : "general", message: draft.message as string,
   });
   const [submitted, setSubmitted] = useState(false);
 
   const sendMessage = trpc.contactMessages.submit.useMutation({
     onSuccess: () => {
       setSubmitted(true);
+      sessionStorage.removeItem("workshopDraft");
       toast.success("Message sent! Todd will reply within 1-2 business days.");
     },
     onError: (_err: unknown) => {
@@ -24,7 +35,9 @@ export default function Contact() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    sendMessage.mutate(form);
+    sendMessage.mutate(form.subject === "custom"
+      ? { ...form, message: `Requested piece: ${piece}\n\n${form.message}` }
+      : form);
   };
 
   return (
@@ -105,7 +118,7 @@ export default function Contact() {
                   Custom Orders
                 </h3>
                 <p className="text-xs text-[#D7CCC8] leading-relaxed" style={{ fontFamily: "Lora, serif" }}>
-                  Todd accepts a limited number of custom commissions each month. Custom pieces typically take 2–4 weeks and start at $75. Describe what you have in mind and he'll get back to you with a quote.
+                  Todd accepts a limited number of custom commissions each month. Todd will confirm timing and pricing before work begins. Describe what you have in mind and he'll get back to you with a quote.
                 </p>
               </div>
 
@@ -129,7 +142,7 @@ export default function Contact() {
                     Thanks for reaching out. Todd will reply within 1–2 business days.
                   </p>
                   <button
-                    onClick={() => { setSubmitted(false); setForm({ name: "", email: "", subject: "general", message: "" }); }}
+                    onClick={() => { setPiece(""); setSubmitted(false); setForm({ name: "", email: "", subject: "general", message: "" }); }}
                     className="mt-6 text-sm text-[#C9A227] hover:underline"
                     style={{ fontFamily: "Inter, sans-serif" }}
                   >
@@ -195,6 +208,19 @@ export default function Contact() {
                       <option value="wholesale">Wholesale / Retail</option>
                       <option value="other">Other</option>
                     </select>
+                    {form.subject === "custom" && (
+                      <label className="block mt-5 text-sm text-[#3E2723]">
+                        What would you like me to make? *
+                        <select required value={piece} onChange={(event) => setPiece(event.target.value)}
+                          className="block mt-2 w-full px-4 py-3 border border-[#D7CCC8] rounded bg-white">
+                          <option value="">Choose a piece</option>
+                          {["Spatula", "Spreader", "Salt pig", "Cutting board", "Other custom piece"].map(name => (
+                            <option key={name} value={name}>{name}</option>
+                          ))}
+                        </select>
+                        <span className="block mt-2">In your message, describe the size, wood, and any details you have in mind.</span>
+                      </label>
+                    )}
                   </div>
 
                   <div>

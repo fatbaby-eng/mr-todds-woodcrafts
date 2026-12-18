@@ -244,7 +244,7 @@ export default function AdminProducts() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-[#8D6E63]">{p.category}</td>
+                        <td className="px-4 py-3 text-[#8D6E63]">{p.category === "KNIFE" ? "Spreaders" : p.category}</td>
                         <td className="px-4 py-3 text-[#8D6E63]">{p.woodType}</td>
                         <td className="px-4 py-3 text-[#F5F0EB] font-semibold">
                           {p.salePrice ? (
@@ -412,7 +412,7 @@ export default function AdminProducts() {
                 <Field label="Category">
                   <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as typeof CATEGORIES[number] })}
                     className={`${inputCls} bg-[#0F0A05]`} style={{ fontFamily: "Inter, sans-serif" }}>
-                    {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                    {CATEGORIES.map((c) => <option key={c} value={c}>{c === "KNIFE" ? "Spreaders" : c}</option>)}
                   </select>
                 </Field>
                 <Field label="Status">

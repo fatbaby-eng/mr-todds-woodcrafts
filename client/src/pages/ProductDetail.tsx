@@ -1,3 +1,4 @@
+import { collectionFor } from "../../../shared/workshop";
 import { trpc } from "@/lib/trpc";
 import { useCart } from "@/contexts/CartContext";
 import { useState, useMemo } from "react";
@@ -11,7 +12,7 @@ const WOOD_LABELS: Record<string, string> = {
   CHERRY: "Cherry", WALNUT: "Walnut", MAPLE: "Maple", MIXED: "Mixed Wood", OTHER: "Other",
 };
 const CATEGORY_LABELS: Record<string, string> = {
-  SPOON: "Spoon", KNIFE: "Knife / Spreader", SCOOP: "Scoop",
+  SPOON: "Spoon", KNIFE: "Spreader", SCOOP: "Scoop",
   SERVING: "Serving Board", CUSTOM: "Custom Piece",
 };
 const CUSTOM_WOOD_OPTIONS = ["CHERRY", "WALNUT", "APRICOT", "MAPLE", "MIXED"];
@@ -114,9 +115,20 @@ export default function ProductDetail() {
     );
   }
 
+  if (!collectionFor(product)) return (
+    <PublicLayout>
+      <section className="mx-auto max-w-xl px-6 py-36">
+        <h1 className="text-4xl mb-5">{product.name}</h1>
+        {Array.isArray(product.images) && product.images[0] && <img src={product.images[0]} alt={product.name} className="w-full mb-6"/>}
+        <p className="mb-5">This is a past piece. Tell me what caught your eye and I’ll interpret it in the wood I have on hand.</p>
+        <Link className="underline" href="/contact?subject=custom">Discuss a commission</Link>
+      </section>
+    </PublicLayout>
+  );
+
   const images: string[] = Array.isArray(product.images) ? product.images : [];
   const canBuy = product.status !== "SOLD_OUT" && product.status !== "RETIRED";
-  const relatedFiltered = related?.filter((p) => p.id !== product.id).slice(0, 4) ?? [];
+  const relatedFiltered = related?.filter((p) => p.id !== product.id && collectionFor(p)).slice(0, 4) ?? [];
 
   return (
     <PublicLayout>

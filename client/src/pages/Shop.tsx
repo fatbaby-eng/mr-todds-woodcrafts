@@ -1,15 +1,16 @@
+import { collectionFor, collections } from "../../../shared/workshop";
 import { trpc } from "@/lib/trpc";
 import { useState, useMemo } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import PublicLayout from "@/components/PublicLayout";
 
-const CATEGORIES = ["All", "SPOON", "KNIFE", "SCOOP", "SERVING", "CUSTOM"];
-const WOOD_TYPES = ["All", "CHERRY", "WALNUT", "MAPLE", "MIXED", "OTHER"];
+const CATEGORIES = ["All", ...collections];
+const WOOD_TYPES = ["All", "CHERRY", "WALNUT"];
 const STATUSES = ["All", "IN_STOCK", "MADE_TO_ORDER"];
 
 const CATEGORY_LABELS: Record<string, string> = {
-  SPOON: "Spoons", KNIFE: "Knives & Spreaders", SCOOP: "Scoops",
+  SPOON: "Spoons", KNIFE: "Spreaders", SCOOP: "Scoops",
   SERVING: "Serving Boards", CUSTOM: "Custom",
 };
 const WOOD_LABELS: Record<string, string> = {
@@ -28,7 +29,6 @@ export default function Shop() {
   const [showFilters, setShowFilters] = useState(false);
 
   const { data: products, isLoading } = trpc.products.list.useQuery({
-    category: category !== "All" ? category : undefined,
     woodType: woodType !== "All" ? woodType : undefined,
     status: status !== "All" ? status : undefined,
     search: search.length > 1 ? search : undefined,
@@ -36,12 +36,12 @@ export default function Shop() {
 
   const sortedProducts = useMemo(() => {
     if (!products) return [];
-    const arr = [...products];
+    const arr = products.filter(p => collectionFor(p) && (category === "All" || collectionFor(p) === category));
     if (sortBy === "price-asc") arr.sort((a, b) => a.price - b.price);
     else if (sortBy === "price-desc") arr.sort((a, b) => b.price - a.price);
     else arr.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     return arr;
-  }, [products, sortBy]);
+  }, [products, sortBy, category]);
 
   const activeFilters = [
     category !== "All" && { key: "category", label: CATEGORY_LABELS[category] ?? category },
@@ -70,13 +70,17 @@ export default function Shop() {
             The Collection
           </h1>
           <p className="text-[#8D6E63] mt-4 max-w-lg mx-auto" style={{ fontFamily: "Lora, serif" }}>
-            Every piece carved by hand from sustainably sourced hardwoods. Browse the full collection below.
+            Every piece carved by hand from sustainably sourced hardwoods. 
           </p>
         </div>
       </div>
 
       <div className="bg-[#F5F0EB] min-h-screen py-10">
         <div className="container">
+          <div className="mb-8 text-center text-[#3E2723]">
+            <p className="mb-3">Have another piece in mind?</p>
+            <a href="/contact?subject=custom" className="inline-block rounded bg-[#3E2723] text-white px-5 py-3">Request a custom piece</a>
+          </div>
           {/* Search + Filter bar */}
           <div className="flex flex-col sm:flex-row gap-3 mb-6">
             <div className="relative flex-1">

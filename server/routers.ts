@@ -1,3 +1,4 @@
+import { collectionFor, shippingCents } from "../shared/workshop";
 import { TRPCError } from "@trpc/server";
 import { notifyOwner } from "./_core/notification";
 import { z } from "zod";
@@ -187,6 +188,52 @@ export const appRouter = router({
 
   // ─── Orders ───────────────────────────────────────────────────────────────
   orders: router({
+    // Sandbox only. No order, inventory change, confirmation email or fulfillment.
+    sandboxEnabled: publicProcedure.query(() => Boolean(
+      process.env.STRIPE_TEST_SECRET_KEY?.startsWith("sk_test_") &&
+      process.env.WORKSHOP_TEST_ORIGIN?.startsWith("https://")
+    )),
+    sandboxCheckout: publicProcedure.input(z.object({
+      pickup: z.boolean(),
+      items: z.array(z.object({
+        id: z.number().int().positive(), quantity: z.number().int().min(1).max(99),
+        expected: z.number().int().positive(),
+      })).min(1).max(25),
+    })).mutation(async ({input}) => {
+      const key = process.env.STRIPE_TEST_SECRET_KEY;
+      const origin = process.env.WORKSHOP_TEST_ORIGIN;
+      if (!key?.startsWith("sk_test_") || !origin?.startsWith("https://"))
+        throw new TRPCError({code:"FORBIDDEN"});
+      const body = new URLSearchParams({
+        mode: "payment",
+        success_url: new URL("/checkout?sandbox=returned", origin).href,
+        cancel_url: new URL("/checkout", origin).href,
+      });
+      function line(index:number, name:string, cents:number, qty:number) {
+        const base = "line_items[" + index + "]";
+        body.set(base+"[price_data][currency]", "usd");
+        body.set(base+"[price_data][product_data][name]", name);
+        body.set(base+"[price_data][unit_amount]", String(cents));
+        body.set(base+"[quantity]", String(qty));
+      }
+      for (const [i,item] of input.items.entries()) {
+        const product = await getProductById(item.id);
+        if (!product || !collectionFor(product) || !["IN_STOCK","MADE_TO_ORDER"].includes(product.status))
+          throw new TRPCError({code:"BAD_REQUEST"});
+        const price = product.salePrice && product.salePrice < product.price ? product.salePrice : product.price;
+        if (item.expected !== price) throw new TRPCError({code:"BAD_REQUEST", message:"Test checkout supports standard pricing only."});
+        line(i, product.name, price, item.quantity);
+      }
+      if (!input.pickup) line(input.items.length, "Shipping", shippingCents, 1);
+      const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+        method:"POST", headers:{Authorization:"Bearer "+key}, body, signal:AbortSignal.timeout(12000)
+      });
+      if (!response.ok) throw new TRPCError({code:"INTERNAL_SERVER_ERROR"});
+      const session = await response.json() as {url?:string; livemode:boolean};
+      if (session.livemode !== false || !session.url?.startsWith("https://checkout.stripe.com/"))
+        throw new TRPCError({code:"INTERNAL_SERVER_ERROR"});
+      return {url:session.url};
+    }),
     list: adminProcedure
       .input(z.object({
         status: z.string().optional(),
@@ -263,13 +310,23 @@ export const appRouter = router({
           imageUrl: z.string().optional(),
           customSelections: z.record(z.string(), z.string()).optional(),
         })),
-        shippingCost: z.number().int().default(0),
+        pickup: z.boolean().default(false),
+        shippingCost: z.number().int().optional(),
         taxAmount: z.number().int().default(0),
         notes: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
+        if (!input.items.length) throw new TRPCError({ code: "BAD_REQUEST" });
+        for (const item of input.items) {
+          const product = item.productId && await getProductById(item.productId);
+          if (!product || !collectionFor(product) || !["IN_STOCK", "MADE_TO_ORDER"].includes(product.status)) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Please request a commission for this piece." });
+          }
+        }
+        const delivery = input.pickup ? 0 : shippingCents;
+        if (input.pickup) input.shippingAddress = { line1: "Local pickup", city: "Omaha", state: "NE", zip: "", country: "US" };
         const subtotal = input.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-        const totalAmount = subtotal + input.shippingCost + input.taxAmount;
+        const totalAmount = subtotal + delivery + input.taxAmount;
         const orderNumber = `MTW-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`;
 
         await createOrder({
@@ -280,7 +337,7 @@ export const appRouter = router({
           shippingAddress: input.shippingAddress,
           paymentMethod: input.paymentMethod,
           totalAmount,
-          shippingCost: input.shippingCost,
+          shippingCost: delivery,
           taxAmount: input.taxAmount,
           notes: input.notes,
           status: "PENDING",
