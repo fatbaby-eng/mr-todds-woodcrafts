@@ -9,7 +9,7 @@ const WOOD_TYPES = ["All", "CHERRY", "WALNUT", "MAPLE", "MIXED", "OTHER"];
 const STATUSES = ["All", "IN_STOCK", "MADE_TO_ORDER"];
 
 const CATEGORY_LABELS: Record<string, string> = {
-  SPOON: "Spoons", KNIFE: "Knives & Spreaders", SCOOP: "Scoops",
+  SPOON: "Spoons", KNIFE: "Spreaders", SCOOP: "Scoops",
   SERVING: "Serving Boards", CUSTOM: "Custom",
 };
 const WOOD_LABELS: Record<string, string> = {
@@ -70,13 +70,17 @@ export default function Shop() {
             The Collection
           </h1>
           <p className="text-[#8D6E63] mt-4 max-w-lg mx-auto" style={{ fontFamily: "Lora, serif" }}>
-            Every piece carved by hand from sustainably sourced hardwoods. Browse the full collection below.
+            Every piece carved by hand from sustainably sourced hardwoods. 
           </p>
         </div>
       </div>
 
       <div className="bg-[#F5F0EB] min-h-screen py-10">
         <div className="container">
+          <div className="mb-8 text-center text-[#3E2723]">
+            <p className="mb-3">Have another piece in mind?</p>
+            <a href="/contact?subject=custom" className="inline-block rounded bg-[#3E2723] text-white px-5 py-3">Request a custom piece</a>
+          </div>
           {/* Search + Filter bar */}
           <div className="flex flex-col sm:flex-row gap-3 mb-6">
             <div className="relative flex-1">
