@@ -58,6 +58,7 @@ export function serveStatic(app: Express) {
     );
   }
 
+  app.get("/", (_req, res) => { res.sendFile(path.resolve(distPath, "workshop.html")); });
   app.use(express.static(distPath));
 
   // fall through to index.html if the file doesn't exist
