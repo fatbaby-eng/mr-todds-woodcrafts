@@ -7,8 +7,9 @@ import { useSiteContent } from "@/hooks/useSiteContent";
 
 export default function Contact() {
   const { content } = useSiteContent();
+  const [piece, setPiece] = useState("");
   const [form, setForm] = useState({
-    name: "", email: "", subject: "general", message: "",
+    name: "", email: "", subject: new URLSearchParams(window.location.search).get("subject") === "custom" ? "custom" : "general", message: "",
   });
   const [submitted, setSubmitted] = useState(false);
 
@@ -24,7 +25,9 @@ export default function Contact() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    sendMessage.mutate(form);
+    sendMessage.mutate(form.subject === "custom"
+      ? { ...form, message: `Requested piece: ${piece}\n\n${form.message}` }
+      : form);
   };
 
   return (
@@ -129,7 +132,7 @@ export default function Contact() {
                     Thanks for reaching out. Todd will reply within 1–2 business days.
                   </p>
                   <button
-                    onClick={() => { setSubmitted(false); setForm({ name: "", email: "", subject: "general", message: "" }); }}
+                    onClick={() => { setPiece(""); setSubmitted(false); setForm({ name: "", email: "", subject: "general", message: "" }); }}
                     className="mt-6 text-sm text-[#C9A227] hover:underline"
                     style={{ fontFamily: "Inter, sans-serif" }}
                   >
@@ -195,6 +198,19 @@ export default function Contact() {
                       <option value="wholesale">Wholesale / Retail</option>
                       <option value="other">Other</option>
                     </select>
+                    {form.subject === "custom" && (
+                      <label className="block mt-5 text-sm text-[#3E2723]">
+                        What would you like me to make? *
+                        <select required value={piece} onChange={(event) => setPiece(event.target.value)}
+                          className="block mt-2 w-full px-4 py-3 border border-[#D7CCC8] rounded bg-white">
+                          <option value="">Choose a piece</option>
+                          {["Spatula", "Spreader", "Salt pig", "Cutting board", "Other custom piece"].map(name => (
+                            <option key={name} value={name}>{name}</option>
+                          ))}
+                        </select>
+                        <span className="block mt-2">In your message, describe the size, wood, and any details you have in mind.</span>
+                      </label>
+                    )}
                   </div>
 
                   <div>
