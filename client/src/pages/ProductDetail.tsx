@@ -11,7 +11,7 @@ const WOOD_LABELS: Record<string, string> = {
   CHERRY: "Cherry", WALNUT: "Walnut", MAPLE: "Maple", MIXED: "Mixed Wood", OTHER: "Other",
 };
 const CATEGORY_LABELS: Record<string, string> = {
-  SPOON: "Spoon", KNIFE: "Knife / Spreader", SCOOP: "Scoop",
+  SPOON: "Spoon", KNIFE: "Spreader", SCOOP: "Scoop",
   SERVING: "Serving Board", CUSTOM: "Custom Piece",
 };
 const CUSTOM_WOOD_OPTIONS = ["CHERRY", "WALNUT", "APRICOT", "MAPLE", "MIXED"];
