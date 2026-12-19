@@ -154,7 +154,7 @@ export default function Kiosk() {
                   }`}
                   style={{ fontFamily: "Inter, sans-serif" }}
                 >
-                  {product.status === "IN_STOCK" ? "In Stock" : product.status === "MADE_TO_ORDER" ? "Made to Order" : product.status}
+                  {product.status === "IN_STOCK" ? "In Stock" : product.status === "MADE_TO_ORDER" ? "Made to Order" : product.status === "SOLD_OUT" ? "Sold Out" : product.status === "RETIRED" ? "Retired" : product.status}
                 </span>
               </div>
             </div>
