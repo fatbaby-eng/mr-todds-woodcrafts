@@ -120,6 +120,9 @@ export default function Contact() {
                 <p className="text-xs text-[#D7CCC8] leading-relaxed" style={{ fontFamily: "Lora, serif" }}>
                   Todd accepts a limited number of custom commissions each month. Todd will confirm timing and pricing before work begins. Describe what you have in mind and he'll get back to you with a quote.
                 </p>
+                <a href="/pay" className="inline-block mt-3 text-xs text-[#C9A227] underline" style={{ fontFamily: "Inter, sans-serif" }}>
+                  Have a quote? Pay for your piece
+                </a>
               </div>
 
 
