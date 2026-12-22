@@ -14,6 +14,7 @@ import ProductDetail from "./pages/ProductDetail";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
 import Checkout from "./pages/Checkout";
+import Pay from "./pages/Pay";
 
 // Admin pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -55,6 +56,7 @@ function Router() {
       <Route path="/about" component={About} />
       <Route path="/contact" component={Contact} />
       <Route path="/checkout" component={Checkout} />
+      <Route path="/pay" component={Pay} />
 
       {/* Admin panel */}
       <Route path="/admin/login" component={AdminLogin} />
