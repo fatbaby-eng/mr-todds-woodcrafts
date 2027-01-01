@@ -176,7 +176,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 Navigate
               </h4>
               <ul className="space-y-2">
-                {[...NAV_LINKS, { href: "/kiosk", label: "Kiosk Mode" }].map((link) => (
+                {[...NAV_LINKS, { href: "/privacy", label: "Privacy and returns" }, { href: "/kiosk", label: "Kiosk Mode" }].map((link) => (
                   <li key={link.href}>
                     <Link
                       href={link.href}
